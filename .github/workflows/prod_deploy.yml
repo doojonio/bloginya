@@ -19,6 +19,12 @@ jobs:
         run: |
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > private_key.pem
           chmod 600 private_key.pem
+      - name: Set up vault password
+        env:
+          ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+        run: |
+          umask 077
+          printf '%s' "$ANSIBLE_VAULT_PASSWORD" > "$RUNNER_TEMP/vault.pass"
       - name: Install Ansible
         shell: bash
         run: |
@@ -28,14 +34,10 @@ jobs:
         env:
           ANSIBLE_USER: root
           ANSIBLE_HOST_KEY_CHECKING: False
+          ANSIBLE_VAULT_PASSWORD_FILE: ${{ runner.temp }}/vault.pass
         run: |
           ansible-playbook \
-            -i inventory/production/hosts \
+            -i inventories/production/hosts \
             --private-key private_key.pem \
             -u root \
-            -e bloginya_cool_audio_api_key=${{ secrets.COOL_AUDIO_API_KEY }} \
-            -e bloginya_google_client_id=${{ secrets.GOOGLE_CLIENT_ID }} \
-            -e bloginya_google_project_id=${{ secrets.GOOGLE_PROJECT_ID }} \
-            -e bloginya_google_client_secret=${{ secrets.GOOGLE_CLIENT_SECRET }} \
-            -e bloginya_smtp_password=${{ secrets.SMTP_PASSWORD }} \
             bloginya.yml
