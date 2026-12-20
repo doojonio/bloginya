@@ -4,6 +4,7 @@ go 1.24.8
 
 require (
 	github.com/gin-gonic/gin v1.11.0
+	github.com/go-telegram/bot v1.32.0
 	github.com/sirupsen/logrus v1.9.3
 )
 

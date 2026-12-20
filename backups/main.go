@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,8 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-telegram/bot"
+	"github.com/go-telegram/bot/models"
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
@@ -19,15 +22,19 @@ import (
 )
 
 var config struct {
-	Paths     []string `json:"paths"`
-	PolicyUrl string   `json:"policyUrl"`
-	Container string   `json:"databaseContainer"`
+	Paths       []string `json:"paths"`
+	PolicyUrl   string   `json:"policyUrl"`
+	Container   string   `json:"databaseContainer"`
+	BackupUsers []int64  `json:"backup_users"`
+	BotAPIKey   string   `json:"bot_apikey"`
 }
 
 func main() {
 	loadConfig()
 
 	fmt.Println(config)
+
+	go logStartUsers()
 
 	r := gin.Default()
 
@@ -40,6 +47,21 @@ func main() {
 	r.GET("/api/backups", createAndGetBackup)
 
 	r.Run()
+}
+
+func logStartUsers() {
+	b, err := bot.New(config.BotAPIKey)
+	if err != nil {
+		log.Errorf("failed to create telegram bot for /start logger: %s", err)
+		return
+	}
+
+	b.RegisterHandler(bot.HandlerTypeMessageText, "/start", bot.MatchTypePrefix, func(ctx context.Context, b *bot.Bot, update *models.Update) {
+		from := update.Message.From
+		log.Infof("/start from id=%d username=%q name=%q", from.ID, from.Username, from.FirstName)
+	})
+
+	b.Start(context.Background())
 }
 
 func loadConfig() {
@@ -117,6 +139,10 @@ func createAndGetBackup(c *gin.Context) {
 	zipWriter.Close()
 	archFile.Close()
 
+	if err := send_to_tg(archFile.Name()); err != nil {
+		log.Error(err.Error())
+	}
+
 	file, err := os.Open(archFile.Name())
 	if err != nil {
 		log.Error(err.Error())
@@ -134,6 +160,38 @@ func createAndGetBackup(c *gin.Context) {
 
 	c.Header("Content-Disposition", "attachment; filename=backup.zip")
 	c.DataFromReader(http.StatusOK, fileInfo.Size(), "application/zip", file, nil)
+}
+
+func send_to_tg(archivePath string) error {
+	b, err := bot.New(config.BotAPIKey)
+	if err != nil {
+		return fmt.Errorf("failed to create telegram bot: %w", err)
+	}
+
+	var errs []error
+	for _, userID := range config.BackupUsers {
+		file, err := os.Open(archivePath)
+		if err != nil {
+			return err
+		}
+
+		_, err = b.SendDocument(context.Background(), &bot.SendDocumentParams{
+			ChatID: userID,
+			Document: &models.InputFileUpload{
+				Filename: "backup.zip",
+				Data:     file,
+			},
+		})
+		file.Close()
+		if err != nil {
+			log.Errorf("failed to send backup to %d: %s", userID, err)
+			errs = append(errs, err)
+			continue
+		}
+		log.Infof("backup sent to %d", userID)
+	}
+
+	return errors.Join(errs...)
 }
 
 func addFileToZip(zipWriter *zip.Writer, fileName string) error {

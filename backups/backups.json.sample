@@ -4,5 +4,7 @@
     "/home/person/IT/projects/mine/bloginya/cool_audio/uploads"
   ],
   "policyUrl": "http://localhost:3000/api/policy",
-  "databaseContainer": "back_devcontainer-db-1"
+  "databaseContainer": "bloginya-dev-db-1",
+  "backup_users": [1234],
+  "bot_apikey": "REPLACE_ME"
 }

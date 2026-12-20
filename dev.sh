@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the backend (morbo, live reload) and the frontend (ng serve).
+# Starts the backend (morbo, live reload), the frontend (ng serve) and the backups service (go run).
 # Postgres/Redis are NOT started here: docker compose -f docker-compose.dev.yml up -d
 set -euo pipefail
 
@@ -21,5 +21,10 @@ trap 'trap - INT TERM EXIT; kill 0 2>/dev/null || true' INT TERM EXIT
   cd "$ROOT/front"
   exec npx ng serve
 ) 2>&1 | sed -u 's/^/[front] /' &
+
+(
+  cd "$ROOT/backups"
+  exec go run .
+) 2>&1 | sed -u 's/^/[backups] /' &
 
 wait -n
