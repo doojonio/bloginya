@@ -304,6 +304,8 @@ export class PostEditorComponent implements OnInit, OnDestroy {
   }
 
   isValidDocument(document: any) {
+    if (document?.content?.length === 0) return true;
+
     try {
       customSchema.nodeFromJSON(JSON.parse(JSON.stringify(document))).check();
     } catch (error) {
