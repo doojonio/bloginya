@@ -1,4 +1,4 @@
-FROM cr.selcloud.ru/registry-12/base-perl:latest
+FROM ghcr.io/doojonio/base-perl:latest
 
 RUN cpanm -n Perl::Tidy Perl::LanguageServer Digest::SHA Module::Signature
 

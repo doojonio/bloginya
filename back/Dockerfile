@@ -1,4 +1,4 @@
-FROM cr.selcloud.ru/registry-12/base-perl:latest
+FROM ghcr.io/doojonio/base-perl:latest
 
 # USER vscode
 WORKDIR /app
