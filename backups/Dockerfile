@@ -1,10 +1,10 @@
 # Build stage
-FROM golang:1.25-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
 
-COPY go.mod ./
-RUN go mod tidy
+COPY go.mod go.sum ./
+RUN go mod download
 
 COPY . .
 
@@ -16,7 +16,6 @@ FROM alpine:latest
 WORKDIR /root/
 
 COPY --from=builder /app/backups .
-COPY --from=builder /app/backups.json .
 
 EXPOSE 8080
 

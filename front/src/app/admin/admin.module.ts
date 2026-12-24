@@ -20,6 +20,7 @@ import { TrashService } from './services/trash.service';
 import { CleanUpService } from './services/clean-up.service';
 import { SubscriptionsComponent } from './components/subscriptions/subscriptions.component';
 import { SubscriptionService } from './services/subscription.service';
+import { BackupService } from './services/backup.service';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { PostListMedComponent } from '../shared/components/post-list-med/post-list-med.component';
 
@@ -33,7 +34,13 @@ import { PostListMedComponent } from '../shared/components/post-list-med/post-li
     TrashComponent,
     SubscriptionsComponent,
   ],
-  providers: [UsersService, TrashService, CleanUpService, SubscriptionService],
+  providers: [
+    UsersService,
+    TrashService,
+    CleanUpService,
+    SubscriptionService,
+    BackupService,
+  ],
   imports: [
     CommonModule,
     AdminRoutingModule,
